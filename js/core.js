@@ -259,7 +259,7 @@
       const st = {
         earned: 0, reserved: 0, balance: 0, totalSessions: 0, sessionCounts: {}, byDay: {}, reps: {}, secs: {},
         quiz: {}, perfectQuizzes: 0, juggleRecord: 0, redemptions: [], freeQuizToday: 0, bonuses: [], perfectDays: 0,
-        sleep: {}, sleepStreak: 0, bestSleepStreak: 0, sleepOnTime: 0,
+        sleep: {}, sleepStreak: 0, bestSleepStreak: 0, sleepOnTime: 0, practice: {}, practiceTopics: {},
       };
       const today = U.dayKey();
       const resolved = {};
@@ -298,7 +298,10 @@
           day.quizT += qt[1];
           day.points += p.points || 0;
           if (qt[1] >= 5 && qt[0] === qt[1]) st.perfectQuizzes++;
-          if (p.date === today) st.freeQuizToday += p.points || 0;
+          if (p.kind === 'practice') {
+            st.practice[p.date] = (st.practice[p.date] || 0) + 1;
+            (st.practiceTopics[p.date] = st.practiceTopics[p.date] || []).push(p.topic);
+          } else if (p.date === today) st.freeQuizToday += p.points || 0;
         } else if (e.type === 'redeem_request') {
           const status = resolved[e.id] || 'pending';
           st.redemptions.push({ id: e.id, name: p.name, emoji: p.emoji, cost: p.cost, status, created_at: e.created_at });

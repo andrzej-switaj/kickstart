@@ -112,6 +112,7 @@
         <div class="day-dots">${todayIds.map((id) => `<i class="${doneToday.includes(id) ? 'on' : ''}"></i>`).join('')}</div></div>
       ${allDone ? '<div class="card perfect">✨ Idealny dzień! Wszystko zaliczone ✨</div>' : ''}
       ${todayIds.map((id) => tile(id)).join('')}
+      ${KS.ui.practiceTile(st)}
       <button class="tile quiz row" onclick="KS.app.go('quizzes')"><span class="t-ico">🧠</span>
         <span class="t-body"><span class="t-kicker">Dodatkowe punkty</span><div class="t-title">Szybki quiz</div></span><span class="t-arrow">▶</span></button>
       ${next ? `<button class="tile reward row" onclick="KS.app.go('rewards')"><span class="t-ico">${next.emoji}</span>
@@ -205,11 +206,12 @@
   KS.views.quizzes = function () {
     const cfg = KS.store.config;
     const st = KS.game.stats();
-    const subs = cfg.settings.quizSubjects;
+    const subs = KS.quizSubjects(cfg);
     const cap = cfg.settings.freeQuizDailyCap;
     const left = Math.max(0, cap - st.freeQuizToday);
     const content = `
       <h1>Quizy</h1>
+      ${KS.ui.practiceTile(st)}
       <p class="muted">10 pytań · ${KS.POINTS.quizCorrect} pkt za dobrą odpowiedź · dziś możesz zdobyć jeszcze <b>${left}</b> pkt</p>
       <div class="grid2">
         ${subs.map((k) => {
@@ -233,7 +235,7 @@
     },
     startFree(subject) {
       const cfg = KS.store.config;
-      const subs = subject === 'mix' ? cfg.settings.quizSubjects : [subject];
+      const subs = subject === 'mix' ? KS.quizSubjects(cfg) : [subject];
       const qs = KS.buildQuiz(subs, 10, cfg);
       KS.sound.unlock();
       this.start(qs, (res) => {
@@ -258,6 +260,7 @@
           <span class="muted">${q.i + 1} / ${q.qs.length}</span></div>
         <div class="bar thin"><i style="width:${(q.i / q.qs.length) * 100}%"></i></div>
         <h2 class="q">${esc(cur.q)}</h2>
+        ${cur.fig || ''}
         <div class="answers">${cur.options
           .map((o, i) => {
             let cls = '';
@@ -310,6 +313,157 @@
     if (confirm('Przerwać quiz? Punkty nie zostaną zapisane.')) {
       KS.quiz.st = null;
       KS.app.go('quizzes');
+    }
+  };
+
+
+  // ---------- MATEMATYKA NA SPOKOJNIE (kąty + zadania z treścią) ----------
+  KS.practiceGoal = function () {
+    const g = (KS.store.config.settings || {}).mathPractice;
+    return g == null ? 4 : Math.max(0, g);
+  };
+  KS.ui.practiceTile = function (st) {
+    const goal = KS.practiceGoal();
+    if (!goal) return '';
+    const done = st.practice[U.dayKey()] || 0;
+    const ok = done >= goal;
+    return `<button class="tile practice row ${ok ? 'done' : ''}" onclick="KS.practice.start()"><span class="t-ico">📐</span>
+      <span class="t-body"><span class="t-kicker">${ok ? '✅ Zrobione na dziś' : `Zadania dnia · ${done} / ${goal}`}</span>
+      <div class="t-title">Matematyka na spokojnie</div>
+      <div class="pr-dots">${Array.from({ length: goal }, (_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('')}</div></span>
+      <span class="t-arrow">${ok ? '+' : '▶'}</span></button>`;
+  };
+
+  const PR = { first: 15, second: 10, effort: 5, extra: 5, bonus: 20 };
+  KS.practice = {
+    st: null,
+    start() {
+      const st = KS.game.stats();
+      const today = U.dayKey();
+      const goal = KS.practiceGoal();
+      const done = st.practice[today] || 0;
+      const n = Math.max(1, goal - done);
+      KS.sound.unlock();
+      this.st = { tasks: KS.buildPracticeSet(n, st.practiceTopics[today] || []), i: 0, phase: 'example', shown: 1, picked: [], tries: 0, solved: null, hint: false, peek: false, earned: 0, good: 0, extra: done >= goal };
+      KS.app.go('practice');
+    },
+    cur() { return this.st.tasks[this.st.i]; },
+    more() { this.st.shown++; KS.app.render(); },
+    toTask() { Object.assign(this.st, { phase: 'task', picked: [], tries: 0, solved: null, hint: false, peek: false }); KS.app.render(); scrollTo(0, 0); },
+    toggle(k) { this.st[k] = !this.st[k]; KS.app.render(); },
+    answer(i) {
+      const q = this.st;
+      const t = this.cur().task;
+      if (q.solved != null || q.picked.includes(i)) return;
+      q.picked.push(i);
+      q.tries++;
+      if (i === t.correct) { q.solved = true; KS.sound.good(); }
+      else if (q.tries >= 2) { q.solved = false; KS.sound.bad(); }
+      else { q.hint = true; KS.sound.bad(); }
+      KS.app.render();
+    },
+    points() {
+      const q = this.st;
+      if (q.extra) return q.solved ? PR.extra : 0;
+      return q.solved ? (q.tries === 1 ? PR.first : PR.second) : PR.effort;
+    },
+    next() {
+      const q = this.st;
+      const c = this.cur();
+      const today = U.dayKey();
+      const before = KS.game.stats();
+      const doneBefore = before.practice[today] || 0;
+      let points = this.points();
+      const goal = KS.practiceGoal();
+      const bonus = !q.extra && doneBefore + 1 === goal ? PR.bonus : 0;
+      points += bonus;
+      KS.store.addEvent('quiz_done', {
+        date: today, subject: 'math', kind: 'practice', topic: c.topicId, title: c.title,
+        quiz: { math: { c: q.solved ? 1 : 0, t: 1 } }, correct: q.solved ? 1 : 0, total: 1, tries: q.tries, points, bonus,
+      });
+      q.earned += points;
+      if (q.solved) q.good++;
+      if (q.i + 1 < q.tasks.length) {
+        Object.assign(q, { i: q.i + 1, phase: 'example', shown: 1, picked: [], tries: 0, solved: null, hint: false, peek: false });
+        KS.app.render();
+        scrollTo(0, 0);
+      } else {
+        const res = { earned: q.earned, good: q.good, total: q.tasks.length, bonus, before };
+        this.st = null;
+        KS.app.go('practiceDone', res);
+      }
+    },
+  };
+
+  const stepsHtml = (steps, shown, answer) => `<ol class="pr-steps">${steps.slice(0, shown).map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+    ${shown >= steps.length && answer ? `<div class="pr-answer">Odpowiedź: <b>${esc(answer)}</b></div>` : ''}`;
+
+  KS.views.practice = function () {
+    const q = KS.practice.st;
+    if (!q) return KS.views.home();
+    const c = KS.practice.cur();
+    const kindTxt = c.kind === 'angles' ? '📐 Kąty' : '📝 Zadanie z treścią';
+    const head = `<header class="bar-head"><button class="icon-btn" onclick="KS.act.quitPractice()">✕</button>
+      <b>Zadanie ${q.i + 1} z ${q.tasks.length}</b><span></span></header>
+      <div class="pr-top"><span class="tag" style="--c:#3b82f6">${kindTxt}</span><span class="muted small">${esc(c.title)}</span></div>`;
+    if (q.phase === 'example') {
+      const ex = c.example;
+      const all = q.shown >= ex.steps.length;
+      return `<main class="page focus">${head}
+        <div class="pr-label ex">📘 Przykład – zobacz, jak to się robi</div>
+        <div class="card pr-q"><p>${esc(ex.q)}</p>${ex.fig || ''}</div>
+        <div class="pr-method"><b>💡 Jak to robić?</b><p>${esc(c.method)}</p></div>
+        <h3>Rozwiązanie krok po kroku</h3>
+        ${stepsHtml(ex.steps, q.shown, ex.answer)}
+        ${all ? `<button class="btn primary big" onclick="KS.practice.toTask()">Rozumiem – teraz ja ✏️</button>`
+          : `<button class="btn big" onclick="KS.practice.more()">Następny krok ▸</button>`}
+      </main>`;
+    }
+    const t = c.task;
+    const answered = q.solved != null;
+    const ex = c.example;
+    return `<main class="page focus">${head}
+      <div class="pr-label you">✏️ Teraz Ty – spokojnie, nie ma limitu czasu</div>
+      <div class="card pr-q"><p>${esc(t.q)}</p>${t.fig || ''}</div>
+      <p class="muted small">Możesz liczyć na kartce. Masz dwie próby.</p>
+      <div class="answers">${t.options.map((o, i) => {
+        let cls = '';
+        if (q.picked.includes(i)) cls = i === t.correct ? 'ok' : 'bad';
+        else if (answered) cls = i === t.correct ? 'ok' : 'dim';
+        return `<button class="ans ${cls}" ${answered || q.picked.includes(i) ? 'disabled' : ''} onclick="KS.practice.answer(${i})"><i>${'ABCD'[i]}</i>${esc(o)}</button>`;
+      }).join('')}</div>
+      ${!answered && q.hint ? `<div class="feedback soft">Nie szkodzi, spróbuj jeszcze raz 🙂<div class="small">💡 ${esc(c.method)}<br>Pierwszy krok: ${esc(t.steps[0])}</div></div>` : ''}
+      ${!answered && !q.hint ? `<div class="form-row pr-help">
+          <button class="btn ghost" onclick="KS.practice.toggle('hint')">💡 Podpowiedź</button>
+          <button class="btn ghost" onclick="KS.practice.toggle('peek')">📘 ${q.peek ? 'Ukryj' : 'Przykład'}</button></div>` : ''}
+      ${!answered && q.peek ? `<div class="card pr-peek"><p class="small muted">${esc(ex.q)}</p>${stepsHtml(ex.steps, ex.steps.length, ex.answer)}</div>` : ''}
+      ${answered ? `<div class="feedback ${q.solved ? 'ok' : 'soft'}">
+          ${q.solved ? `🎉 ${q.tries === 1 ? 'Brawo, za pierwszym razem!' : 'Brawo, udało się!'}` : `Poprawna odpowiedź: <b>${esc(t.answer)}</b>. Zobacz, jak do niej dojść 👇`}
+          ${KS.practice.points() ? ` +${KS.practice.points()} pkt` : ''}</div>
+        <h3>Krok po kroku</h3>${stepsHtml(t.steps, t.steps.length, t.answer)}
+        <button class="btn primary big" onclick="KS.practice.next()">${q.i + 1 < q.tasks.length ? 'Następne zadanie ➜' : 'Zakończ'}</button>` : ''}
+    </main>`;
+  };
+
+  KS.views.practiceDone = function (p) {
+    const st = KS.game.stats();
+    const goal = KS.practiceGoal();
+    const done = st.practice[U.dayKey()] || 0;
+    setTimeout(() => KS.fx.confetti(), 50);
+    return `<main class="page focus center">
+      <div class="big-emoji">🎯</div>
+      <h1>${done >= goal ? 'Zadania dnia zrobione!' : 'Dobra robota!'}</h1>
+      <div class="sum-pts">+${p.earned} <small>pkt</small></div>
+      ${p.bonus ? `<div class="card levelup">🎁 Bonus za wszystkie ${goal} zadania: +${p.bonus}</div>` : ''}
+      <div class="sum-grid"><div><b>${p.good}/${p.total}</b><span>dobrze</span></div><div><b>${Math.min(done, goal)}/${goal}</b><span>dziś</span></div></div>
+      <p class="muted">Zadania z treścią to trening jak każdy inny – im więcej spokojnych powtórek, tym łatwiej na sprawdzianie. 💪</p>
+      <button class="btn primary big" onclick="KS.app.go('home')">Super! 👍</button>
+    </main>`;
+  };
+  KS.act.quitPractice = function () {
+    if (confirm('Przerwać? Zrobione zadania zostają zapisane.')) {
+      KS.practice.st = null;
+      KS.app.go('home');
     }
   };
 

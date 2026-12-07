@@ -1,8 +1,8 @@
 /* KickStart – service worker: praca offline + powiadomienia push */
-const CACHE = 'kickstart-v1.3.0';
+const CACHE = 'kickstart-v1.6.3';
 const FILES = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
-  'js/content-exercises.js', 'js/content-quiz.js', 'js/content-quotes.js', 'js/figure.js', 'js/core.js', 'js/ui-child.js', 'js/player.js', 'js/ui-parent.js', 'js/app.js',
+  'js/content-exercises.js', 'js/content-quiz.js', 'js/content-practice.js', 'js/content-quotes.js', 'js/figure.js', 'js/core.js', 'js/ui-child.js', 'js/player.js', 'js/ui-parent.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

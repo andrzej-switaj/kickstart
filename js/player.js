@@ -194,7 +194,7 @@
     startQuiz() {
       const it = this.item();
       const cfg = KS.store.config;
-      const qs = KS.buildQuiz(cfg.settings.quizSubjects, it.n, cfg);
+      const qs = KS.buildQuiz(KS.quizSubjects(cfg), it.n, cfg);
       this.st.phase = 'quiz';
       KS.quiz.start(qs, (res) => {
         for (const k in res) {

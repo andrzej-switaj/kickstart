@@ -43,7 +43,8 @@
       const p = e.payload || {};
       switch (e.type) {
         case 'session_done': return `${(cfg.sessions[p.sessionId] || {}).emoji || '🏃'} ${esc(p.name || p.sessionId)} – ${p.done}/${p.total} ćw., +${p.points} pkt`;
-        case 'quiz_done': return `🧠 Quiz (${p.subject === 'mix' ? 'mix' : (KS.SUBJECTS[p.subject] || {}).name}) – ${p.correct}/${p.total}, +${p.points} pkt`;
+        case 'quiz_done': if (p.kind === 'practice') return `📐 Matematyka na spokojnie (${esc(p.title || '')}) – ${p.correct ? (p.tries > 1 ? 'dobrze za 2. razem' : 'dobrze') : 'z pomocą rozwiązania'}, +${p.points} pkt`;
+          return `🧠 Quiz (${p.subject === 'mix' ? 'mix' : (KS.SUBJECTS[p.subject] || {}).name}) – ${p.correct}/${p.total}, +${p.points} pkt`;
         case 'redeem_request': return `🎁 Prośba: ${esc(p.name)} (${p.cost} pkt)`;
         case 'redeem_resolve': return `${p.approved ? '✅ Zatwierdzono' : '❌ Odrzucono'} nagrodę`;
         case 'bedtime': return `${p.onTime ? '😴' : '🥱'} Spać o ${p.time}${p.onTime ? `, +${p.points} pkt` : ' – po czasie'}`;
@@ -66,14 +67,16 @@
           <button class="btn small" onclick="KS.act.resolve('${r.id}', false)">Nie</button></div></div>`).join('')}` : ''}
       <h3>Dziś</h3>
       ${KS.game.todaySessions().map((id) => `<div class="row"><span>${cfg.sessions[id].emoji} ${esc(cfg.sessions[id].name)}</span><b>${doneToday.includes(id) ? '✅ zrobione' : '— jeszcze nie'}</b></div>`).join('')}
+      <div class="row"><span>📐 Matematyka na spokojnie</span><b>${st.practice[U.dayKey()] || 0} / ${KS.practiceGoal()}</b></div>
       <h3>Ostatnie 7 dni</h3>
-      <table class="week"><tr><th>Dzień</th><th>Treningi</th><th>Quiz</th><th>Sen</th><th>Pkt</th></tr>
+      <table class="week"><tr><th>Dzień</th><th>Treningi</th><th>Quiz</th><th>📐</th><th>Sen</th><th>Pkt</th></tr>
         ${days.map((d) => {
           const k = U.dayKey(d);
           const b = st.byDay[k] || { sessions: [], quizC: 0, quizT: 0, points: 0 };
           const plan = KS.game.todaySessions(d);
           return `<tr><td>${U.fmtDate(k)}</td><td>${plan.map((id) => (b.sessions.includes(id) ? cfg.sessions[id].emoji : '·')).join(' ')}${b.sessions.filter((x) => !plan.includes(x)).map(() => ' ➕').join('')}</td>
             <td>${b.quizT ? Math.round((b.quizC / b.quizT) * 100) + '%' : '–'}</td>
+            <td>${KS.practiceGoal() || st.practice[k] ? `${st.practice[k] || 0}/${KS.practiceGoal()}` : '–'}</td>
             <td>${st.sleep[k] ? `${st.sleep[k].onTime ? '😴' : '🥱'} ${st.sleep[k].time}` : '–'}</td>
             <td>${(b.points + (st.sleep[k] ? st.sleep[k].points : 0)) || '–'}</td></tr>`;
         }).join('')}
@@ -331,7 +334,9 @@
       </div>
       <h3>Quizy 🧠</h3>
       <div class="card form">
-        ${Object.entries(KS.SUBJECTS).map(([k, S]) => `<label class="check"><input type="checkbox" class="set-subj" value="${k}" ${cfg.settings.quizSubjects.includes(k) ? 'checked' : ''}> ${S.emoji} ${S.name}</label>`).join('')}
+        ${Object.entries(KS.SUBJECTS).map(([k, S]) => `<label class="check"><input type="checkbox" class="set-subj" value="${k}" ${KS.quizSubjects(cfg).includes(k) ? 'checked' : ''}> ${S.emoji} ${S.name}</label>`).join('')}
+        <label>Zadania „Matematyka na spokojnie” dziennie (kąty + zadania z treścią, 0 = wyłączone) <input id="set-practice" class="input num" type="number" min="0" max="10" value="${KS.practiceGoal()}"></label>
+        <p class="muted small">Każde zadanie: najpierw przykład rozwiązany krok po kroku, potem podobne zadanie do zrobienia samemu, bez limitu czasu.</p>
         <label>Dzienny limit punktów z dodatkowych quizów <input id="set-cap" class="input num" type="number" value="${cfg.settings.freeQuizDailyCap}"></label>
         <label>Własne słówka z angielskiego (np. z bieżącej lekcji) – jedno w linii: <i>słowo - tłumaczenie</i>
           <textarea id="set-words" class="input" rows="6" placeholder="goalkeeper - bramkarz&#10;to score - strzelić gola">${esc(words)}</textarea></label>
@@ -380,6 +385,7 @@
     const subs = [...document.querySelectorAll('.set-subj')].filter((x) => x.checked).map((x) => x.value);
     if (!subs.length) return KS.app.toast('Wybierz przynajmniej jeden przedmiot');
     cfg.settings.quizSubjects = subs;
+    cfg.settings.mathPractice = Math.min(10, Math.max(0, parseInt(document.getElementById('set-practice').value, 10) || 0));
     cfg.settings.freeQuizDailyCap = Math.max(0, parseInt(document.getElementById('set-cap').value, 10) || 0);
     cfg.englishWords = document.getElementById('set-words').value
       .split('\n')

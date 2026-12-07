@@ -34,7 +34,7 @@
     },
 
     onDataChanged() {
-      if (['player', 'quiz', 'summary', 'p-plan-edit'].includes(this.view)) return;
+      if (['player', 'quiz', 'summary', 'practice', 'practiceDone', 'p-plan-edit'].includes(this.view)) return;
       const a = document.activeElement;
       if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
       this.render();

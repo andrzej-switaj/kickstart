@@ -8,6 +8,12 @@
     pl: { name: 'Polski', emoji: '📖', color: '#f59e0b' },
     sci: { name: 'Przyroda i geografia', emoji: '🌍', color: '#10b981' },
   };
+  // Przedmioty w quizach (tylko te, które istnieją)
+  KS.quizSubjects = function (cfg) {
+    const st = (cfg && cfg.settings) || {};
+    const list = (st.quizSubjects || ['math', 'en', 'pl', 'sci']).filter((k) => KS.SUBJECTS[k]);
+    return list;
+  };
 
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -386,8 +392,9 @@
     return mc('sci', q, a, w);
   }
 
+
   KS.questionGen = {
-    math: () => pick(mathGens)(),
+    math: () => (KS.practiceQuestion && Math.random() < 0.3 ? KS.practiceQuestion() : pick(mathGens)()),
     en: (cfg) => enQuestion(cfg && cfg.englishWords),
     pl: plQuestion,
     sci: sciQuestion,
@@ -395,7 +402,7 @@
 
   // Zestaw n pytań bez powtórzeń z wybranych przedmiotów
   KS.buildQuiz = function (subjects, n, cfg) {
-    const subs = subjects && subjects.length ? subjects : ['math', 'en', 'pl', 'sci'];
+    const subs = subjects && subjects.length ? subjects : KS.quizSubjects(cfg);
     const out = [];
     const seen = new Set();
     let guard = 0;

@@ -113,11 +113,12 @@
   };
 
   KS.DEFAULT_REWARDS = [
-    { id: 'r_game30', emoji: '🎮', name: '30 minut gry na konsoli', cost: 300 },
+    { id: 'r_game60', emoji: '🎮', name: 'Godzina gry na konsoli', cost: 600 },
     { id: 'r_dinner', emoji: '🍕', name: 'Wybieram obiad', cost: 500 },
     { id: 'r_late', emoji: '🌙', name: 'Pół godziny później spać (weekend)', cost: 600 },
     { id: 'r_cinema', emoji: '🎬', name: 'Wyjście do kina', cost: 3000 },
     { id: 'r_ball', emoji: '⚽', name: 'Nowa piłka', cost: 6000 },
+    { id: 'r_cacobuy', emoji: '📦', name: 'Paczka Caco Buy', cost: 24000 },
   ];
 
   KS.defaultConfig = function () {

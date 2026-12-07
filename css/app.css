@@ -503,3 +503,40 @@ textarea.input { resize: vertical; }
 .night .moon { font-size: 110px; margin-top: 40px; animation: float 4s ease-in-out infinite; filter: drop-shadow(0 0 30px rgba(253, 230, 138, 0.5)); }
 .night h1 { font-size: 34px; }
 .night-tip { background: rgba(99, 102, 241, 0.12); border-color: rgba(165, 180, 252, 0.3); text-align: center; color: #c7d2fe; }
+
+/* ---------- Matematyka na spokojnie ---------- */
+.tile.practice { --g1: #0ea5e9; --g2: #1d4ed8; min-height: 0; }
+.tile.practice.done { --g1: #0f766e; --g2: #134e4a; }
+.pr-dots { display: flex; gap: 6px; margin-top: 6px; }
+.pr-dots i { width: 22px; height: 7px; border-radius: 9px; background: rgba(255, 255, 255, 0.25); }
+.pr-dots i.on { background: #fff; }
+.pr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 12px; }
+.pr-label { font-weight: 900; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; margin: 6px 0 10px; }
+.pr-label.ex { color: #7cc4ff; }
+.pr-label.you { color: var(--neon); }
+.pr-q p { font-size: 20px; font-weight: 700; line-height: 1.35; margin: 0; }
+.pr-method { background: rgba(255, 210, 63, 0.1); border: 1px solid rgba(255, 210, 63, 0.35); border-radius: 16px; padding: 12px 14px; margin: 12px 0; }
+.pr-method b { color: var(--gold); }
+.pr-method p { margin: 4px 0 0; }
+.pr-steps { list-style: none; counter-reset: k; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.pr-steps li { counter-increment: k; position: relative; padding: 11px 12px 11px 46px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; font-size: 17px; line-height: 1.35; animation: pr-in 0.35s ease; }
+.pr-steps li::before { content: counter(k); position: absolute; left: 11px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; font-weight: 900; font-size: 14px; }
+.pr-answer { background: rgba(61, 255, 143, 0.12); border: 1px solid rgba(61, 255, 143, 0.4); color: var(--neon); border-radius: 14px; padding: 11px 14px; font-size: 18px; margin-bottom: 14px; }
+.pr-help { margin: 14px 0 4px; }
+.pr-help .btn { flex: 1; border: 1px solid var(--line); }
+.pr-peek { margin-top: 10px; }
+.feedback.soft { background: rgba(255, 210, 63, 0.12); color: #ffe08a; }
+@keyframes pr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pa-fig { display: block; width: 100%; max-width: 360px; margin: 12px auto 0; }
+.pa-l, .pa-poly { stroke: #e8eeff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pa-poly { fill: rgba(59, 139, 255, 0.1); }
+.pa-l.thin { stroke-width: 2; opacity: 0.8; }
+.pa-hand { stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
+.pa-field { fill: rgba(34, 197, 94, 0.25); stroke: #e8eeff; stroke-width: 3; }
+.pa-arc { stroke: var(--gold); stroke-width: 3; fill: none; }
+.pa-arc2 { stroke: #7cc4ff; stroke-width: 3; fill: none; }
+.pa-dot { fill: #e8eeff; }
+.pa-t, .pa-q, .pa-num { text-anchor: middle; font: 800 15px var(--font); fill: var(--gold); }
+.pa-q { fill: #7cc4ff; }
+.pa-num { font-size: 11px; fill: var(--muted); font-weight: 700; }
+.quiz .pa-fig { margin: -8px auto 18px; }
